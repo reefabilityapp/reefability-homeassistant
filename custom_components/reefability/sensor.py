@@ -13,13 +13,13 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import PERCENTAGE, UnitOfTemperature
+from homeassistant.const import PERCENTAGE, UnitOfPower, UnitOfTemperature, UnitOfTime, UnitOfVolume
 from homeassistant.core import HomeAssistant
 from homeassistant.util import slugify
 
 from . import ReefabilityConfigEntry
 from .const import KNOWN_READINGS
-from .coordinator import ReefabilityCoordinator, Tank
+from .coordinator import ReefabilityCoordinator, Tank, _int, _num
 from .entity import ReefabilityTankEntity, add_tank_entities
 
 try:  # Home Assistant 2025.2+
@@ -103,6 +103,32 @@ async def async_setup_entry(
                     lambda n=name, r=reading: ReadingSensor(coordinator, tank, n, r),
                 )
             )
+        # 0.2: power, equipment, dosing and the daily brief (only what the tank really has)
+        if _int(tank.power.get("devices")):
+            out.append((f"{tank.id}_power", lambda: TankPowerSensor(coordinator, tank)))
+        for item in tank.equipment:
+            item_id = _int(item.get("id"))
+            # a sensor only for a device that reports its draw; rated-only devices are listed on the tank's sensor
+            if item_id is not None and item.get("measured_at"):
+                out.append(
+                    (
+                        f"{tank.id}_equipment_{item_id}_power",
+                        lambda i=item_id, n=_label(item): EquipmentPowerSensor(coordinator, tank, i, n),
+                    )
+                )
+        for plan in tank.dosing:
+            plan_id = _int(plan.get("id"))
+            if plan_id is None:
+                continue
+            for description in DOSING_SENSORS:
+                out.append(
+                    (
+                        f"{tank.id}_dosing_{plan_id}_{description.key}",
+                        lambda i=plan_id, n=_label(plan), d=description: DosingSensor(coordinator, tank, i, n, d),
+                    )
+                )
+        if tank.brief:
+            out.append((f"{tank.id}_brief", lambda: BriefSensor(coordinator, tank)))
         return out
 
     entry.async_on_unload(add_tank_entities(coordinator, async_add_entities, build))
@@ -271,3 +297,223 @@ class SummarySensor(ReefabilityTankEntity, SensorEntity):
         """Task names (the API lists at most five) or the reading names."""
         tank = self.tank
         return self.entity_description.attrs_fn(tank) if tank else None
+
+
+def _label(item: dict[str, Any]) -> str:
+    return str(item.get("name") or "Device").strip() or "Device"
+
+
+class TankPowerSensor(ReefabilityTankEntity, SensorEntity):
+    """What the tank's equipment draws right now.
+
+    A fresh reading where a device reports one, else its rating (a heater without a
+    reading counts for a third of its rating, because it cycles). `estimated` says
+    whether any rating went into the number; `measured_watts` is the measured part.
+    """
+
+    _attr_translation_key = "power"
+    _attr_device_class = SensorDeviceClass.POWER
+    _attr_native_unit_of_measurement = UnitOfPower.WATT
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, coordinator: ReefabilityCoordinator, tank: Tank) -> None:
+        """Initialise."""
+        super().__init__(coordinator, tank, "power")
+
+    @property
+    def native_value(self) -> float | None:
+        """Watts."""
+        tank = self.tank
+        return _num(tank.power.get("watts")) if tank else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """How much of it is measured, and the devices counted by their rating."""
+        tank = self.tank
+        if tank is None:
+            return None
+        return {
+            "measured_watts": _num(tank.power.get("measured_watts")),
+            "estimated": bool(tank.power.get("estimated")),
+            "devices": _int(tank.power.get("devices")),
+            "measured_devices": _int(tank.power.get("measured_devices")),
+            "rated_devices": [
+                {"name": _label(e), "rated_watts": _num(e.get("rated_watts"))}
+                for e in tank.equipment
+                if e.get("watts") is None and e.get("rated_watts") is not None
+            ],
+        }
+
+
+class EquipmentPowerSensor(ReefabilityTankEntity, SensorEntity):
+    """The measured draw of one device (a controller outlet, a smart plug, a light)."""
+
+    _attr_translation_key = "equipment_power"
+    _attr_device_class = SensorDeviceClass.POWER
+    _attr_native_unit_of_measurement = UnitOfPower.WATT
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(
+        self, coordinator: ReefabilityCoordinator, tank: Tank, item_id: int, name: str
+    ) -> None:
+        """Initialise."""
+        super().__init__(coordinator, tank, f"equipment_{item_id}_power")
+        self.item_id = item_id
+        self._attr_translation_placeholders = {"name": name}
+
+    @property
+    def item(self) -> dict[str, Any] | None:
+        """This device in the latest poll."""
+        tank = self.tank
+        return tank.equipment_item(self.item_id) if tank else None
+
+    @property
+    def available(self) -> bool:
+        """Unavailable once the device is retired or removed."""
+        return super().available and self.item is not None
+
+    @property
+    def native_value(self) -> float | None:
+        """Watts from the last 3 hours; unknown when the reading is older."""
+        item = self.item
+        return _num(item.get("watts")) if item else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Rating, peak and where the device sits."""
+        item = self.item
+        if item is None:
+            return None
+        return {
+            "rated_watts": _num(item.get("rated_watts")),
+            "peak_watts": _num(item.get("peak_watts")),
+            "measured_at": item.get("measured_at"),
+            "category": item.get("category"),
+            "brand": item.get("brand"),
+            "controller": item.get("controller"),
+        }
+
+
+@dataclass(frozen=True, kw_only=True)
+class DosingSensorDescription(SensorEntityDescription):
+    """One number of a dosing product."""
+
+    value_fn: Callable[[dict[str, Any]], float | int | None]
+    attrs_fn: Callable[[dict[str, Any]], dict[str, Any]]
+
+
+DOSING_SENSORS: tuple[DosingSensorDescription, ...] = (
+    DosingSensorDescription(
+        key="left",
+        translation_key="dosing_left",
+        device_class=SensorDeviceClass.VOLUME_STORAGE,
+        native_unit_of_measurement=UnitOfVolume.MILLILITERS,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda d: _num(d.get("left_ml")),
+        attrs_fn=lambda d: {
+            "container_ml": _num(d.get("container_ml")),
+            "planned_ml_per_day": _num(d.get("planned_ml_per_day")),
+            "brand": d.get("brand"),
+            "parameter": d.get("parameter"),
+        },
+    ),
+    DosingSensorDescription(
+        key="days_left",
+        translation_key="dosing_days_left",
+        device_class=SensorDeviceClass.DURATION,
+        native_unit_of_measurement=UnitOfTime.DAYS,
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda d: _int(d.get("days_left")),
+        attrs_fn=lambda d: {
+            "left_ml": _num(d.get("left_ml")),
+            "planned_ml_per_day": _num(d.get("planned_ml_per_day")),
+        },
+    ),
+    DosingSensorDescription(
+        key="given_today",
+        translation_key="dosing_given_today",
+        device_class=SensorDeviceClass.VOLUME,
+        native_unit_of_measurement=UnitOfVolume.MILLILITERS,
+        value_fn=lambda d: _num(d.get("given_today_ml")),
+        attrs_fn=lambda d: {
+            "planned_ml_per_day": _num(d.get("planned_ml_per_day")),
+            "ml_per_dose": _num(d.get("ml_per_dose")),
+            "doses_per_day": _int(d.get("doses_per_day")),
+            "done_today": bool(d.get("done_today")),
+            "by_pump": bool(d.get("by_pump")),
+        },
+    ),
+)
+
+
+class DosingSensor(ReefabilityTankEntity, SensorEntity):
+    """What is left of a dosing product, for how many days, and what went in today."""
+
+    entity_description: DosingSensorDescription
+
+    def __init__(
+        self,
+        coordinator: ReefabilityCoordinator,
+        tank: Tank,
+        plan_id: int,
+        name: str,
+        description: DosingSensorDescription,
+    ) -> None:
+        """Initialise."""
+        super().__init__(coordinator, tank, f"dosing_{plan_id}_{description.key}")
+        self.plan_id = plan_id
+        self.entity_description = description
+        self._attr_translation_placeholders = {"name": name}
+
+    @property
+    def plan(self) -> dict[str, Any] | None:
+        """This product in the latest poll."""
+        tank = self.tank
+        return tank.dosing_item(self.plan_id) if tank else None
+
+    @property
+    def available(self) -> bool:
+        """Unavailable once the product is switched off or removed."""
+        return super().available and self.plan is not None
+
+    @property
+    def native_value(self) -> float | int | None:
+        """The number."""
+        plan = self.plan
+        return self.entity_description.value_fn(plan) if plan else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """The plan behind the number."""
+        plan = self.plan
+        return self.entity_description.attrs_fn(plan) if plan else None
+
+
+class BriefSensor(ReefabilityTankEntity, SensorEntity):
+    """Today's Reef Brief: the headline as the state, the full text for a speaker."""
+
+    _attr_translation_key = "brief"
+
+    def __init__(self, coordinator: ReefabilityCoordinator, tank: Tank) -> None:
+        """Initialise."""
+        super().__init__(coordinator, tank, "brief")
+
+    @property
+    def native_value(self) -> str | None:
+        """The headline (a state holds at most 255 characters)."""
+        tank = self.tank
+        title = (tank.brief.get("title") if tank else None) or None
+        return str(title)[:255] if title else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """The summary line, the full text and the day it is for."""
+        tank = self.tank
+        if tank is None:
+            return None
+        return {
+            "summary": tank.brief.get("summary"),
+            "text": tank.brief.get("text"),
+            "date": tank.brief.get("date"),
+            "language": tank.brief.get("lang"),
+        }

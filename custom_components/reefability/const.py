@@ -16,6 +16,8 @@ CONF_TOKEN: Final = "token"
 CONF_MAPPINGS: Final = "mappings"
 
 SCAN_INTERVAL: Final = timedelta(minutes=5)
+# leak and device-offline alerts are checked on their own, far more often than the full refresh
+ALERT_INTERVAL: Final = timedelta(seconds=60)
 PUSH_FLUSH_INTERVAL: Final = timedelta(seconds=30)
 PUSH_SNAPSHOT_INTERVAL: Final = timedelta(minutes=15)
 PUSH_BATCH_MAX: Final = 200

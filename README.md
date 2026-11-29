@@ -21,7 +21,7 @@ The token only works for Home Assistant and you can remove it in the app at any 
 
 ## What appears
 
-Each tank becomes a device (manufacturer Reefability, model Reef tank). Data refreshes every 5 minutes.
+Each tank becomes a device (manufacturer Reefability, model Reef tank). Data refreshes every 5 minutes; leak and device-offline alerts are checked every minute.
 
 **Sensors**, one per reading the tank has (Alkalinity, Calcium, Magnesium, Nitrate, Phosphate, Temperature, Salinity, pH, Potassium, Ammonia, Nitrite and any other test you log):
 
@@ -37,6 +37,25 @@ Plus, per tank: **Tasks due today**, **Tasks overdue** (with a `tasks` attribute
 - **Out of range**: on when any reading is outside its ideal range.
 - **Leak**: on when Reefability has a leak alert for the tank.
 - **Device offline**: on when a connected controller or device is offline. Attributes list the alerts.
+
+**Power** (when the tank has equipment with a wattage in Reefability):
+
+- **Power**, per tank: what the equipment draws right now, in watts. A device that reports its draw (a controller outlet, a smart plug, a light) counts with its real reading; the others count with their rating, and a heater without a reading counts for a third of its rating because it cycles. The attributes say how much of the number is measured (`measured_watts`), whether any rating went into it (`estimated`), and which devices were counted by their rating (`rated_devices`).
+- **<Device> power**, one per device that reports its draw. It shows the reading from the last 3 hours and turns unknown when the reading is older; it never falls back to the rating. To see a device in the Energy dashboard, make an energy sensor from it with Home Assistant's **Integral** helper.
+
+**Dosing**, three sensors per active product in your dosing plan:
+
+- **<Product> left**: what is left in the container, in mL (the app lowers it with every dose).
+- **<Product> days left**: how long that lasts at the plan's daily amount.
+- **<Product> given today**: mL dosed today, with `planned_ml_per_day`, `doses_per_day` and `done_today` as attributes.
+
+**Daily brief**, per tank: the headline of today's Reef Brief as the state, with the short `summary` and the full `text` as attributes, ready for a speaker to read out.
+
+**To-do list**, per tank: every open task due in the next 60 days, overdue ones included. Ticking a task off completes it in Reefability. Renaming a task or changing its date is done in the app.
+
+**Calendar**, per tank: the same tasks as all-day events on their due date. An overdue task shows on today, with the day it was due in its description.
+
+**Alert events**, per tank: an **Alert** event entity that fires `leak_detected`, `leak_cleared`, `device_offline` and `device_online`, with the name of the sensor or device. Leak and offline alerts are checked every minute, so the Leak and Device offline sensors and these events react within about a minute instead of waiting for the 5-minute refresh.
 
 **Buttons**, per tank: **Start feed mode** and **Stop feed mode**. These need a Reefability Display connected to the tank; without one, Home Assistant shows a message saying so.
 
@@ -70,6 +89,17 @@ data:
   question: Is my alkalinity stable this week?
 response_variable: reefer
 ```
+
+## Ready-made automations
+
+Four blueprints come with the integration. Import one from **Settings > Automations & scenes > Blueprints > Import blueprint** with its address:
+
+| Blueprint | What it does | Address |
+| --- | --- | --- |
+| Act on a tank leak | Runs your actions as soon as a leak is reported: announce it, flash lights, stop a pump | `https://github.com/reefabilityapp/reefability-homeassistant/blob/main/blueprints/automation/reefability/leak_alert.yaml` |
+| Remind me of overdue tasks | Once a day, when tasks are overdue | `https://github.com/reefabilityapp/reefability-homeassistant/blob/main/blueprints/automation/reefability/overdue_tasks.yaml` |
+| Dosing container runs low | When a product has fewer days left than you choose | `https://github.com/reefabilityapp/reefability-homeassistant/blob/main/blueprints/automation/reefability/dosing_refill.yaml` |
+| Read the daily brief aloud | A speaker reads the tank's brief at the time you pick | `https://github.com/reefabilityapp/reefability-homeassistant/blob/main/blueprints/automation/reefability/morning_brief.yaml` |
 
 ## Send to Reefability
 

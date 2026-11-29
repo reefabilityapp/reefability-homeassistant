@@ -42,6 +42,10 @@ class FakeApi:
     def __init__(self, get_payload: dict[str, Any]) -> None:
         self.get_payload = get_payload
         self.get_status = 200
+        # 0.2: per tank id, the `extras` ha_state adds, and the alerts the one-minute check returns
+        self.extras: dict[int, dict[str, Any]] = {}
+        self.alerts: dict[str, Any] | None = None
+        self.ha_state_known = True
         self.posts: list[dict[str, Any]] = []
         self.replies: dict[str, Callable[[dict[str, Any]], tuple[int, dict]]] = {
             "whoami": lambda b: (
@@ -65,11 +69,35 @@ class FakeApi:
                     "text": "Alkalinity looks steady.",
                 },
             ),
+            "ha_state": lambda b: self._ha_state(),
+            "ha_alerts": lambda b: (200, {"ok": True, "alerts": self._alerts()}),
             "ha_push": lambda b: (
                 200,
                 {"ok": True, "readings": len(b["states"]), "leak_events": 0, "kept": 0},
             ),
         }
+
+    def _ha_state(self) -> tuple[int, dict]:
+        if not self.ha_state_known:  # a server from before 0.2
+            return 400, {"ok": False, "error": "unknown action"}
+        if self.get_status != 200:
+            return self.get_status, {"ok": False}
+        payload = copy.deepcopy(self.get_payload)
+        for tank in payload.get("tanks") or []:
+            tank["extras"] = copy.deepcopy(self.extras.get(tank["id"], {}))
+        return 200, {**payload, "v": 2}
+
+    def _alerts(self) -> dict[str, Any]:
+        if self.alerts is not None:
+            return copy.deepcopy(self.alerts)
+        out: dict[str, Any] = {}
+        for tank in self.get_payload.get("tanks") or []:
+            kinds: dict[str, list] = {"leak": [], "offline": []}
+            for alert in tank.get("alerts") or []:
+                if alert.get("kind") in kinds:
+                    kinds[alert["kind"]].append({"name": alert.get("name"), "since": alert.get("since")})
+            out[str(tank["id"])] = kinds
+        return out
 
     def posts_for(self, action: str) -> list[dict[str, Any]]:
         return [p for p in self.posts if p.get("action") == action]
@@ -97,6 +125,13 @@ def api(aioclient_mock: AiohttpClientMocker, get_payload: dict[str, Any]) -> Fak
     aioclient_mock.get(API_URL, side_effect=fake.handle)
     aioclient_mock.post(API_URL, side_effect=fake.handle)
     return fake
+
+
+@pytest.fixture
+def extras() -> dict[int, dict[str, Any]]:
+    """Made-up equipment, dosing, tasks and brief for tank 1 (never real account data)."""
+    data = json.loads((Path(__file__).parent / "fixtures" / "extras.json").read_text())
+    return {int(k): v for k, v in data.items()}
 
 
 @pytest.fixture

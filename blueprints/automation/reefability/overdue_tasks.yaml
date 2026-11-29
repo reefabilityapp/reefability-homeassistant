@@ -1,0 +1,43 @@
+blueprint:
+  name: "Reefability: remind me of overdue tank tasks"
+  description: >-
+    Once a day, at the time you pick, runs your actions when the tank has overdue tasks.
+    The variables `overdue` (how many) and `task_names` (their names, comma separated)
+    are there for your message.
+  domain: automation
+  source_url: https://github.com/reefabilityapp/reefability-homeassistant/blob/main/blueprints/automation/reefability/overdue_tasks.yaml
+  input:
+    overdue_sensor:
+      name: Tasks overdue
+      description: The tank's "Tasks overdue" sensor.
+      selector:
+        entity:
+          filter:
+            - integration: reefability
+              domain: sensor
+    at:
+      name: Time of day
+      default: "18:00:00"
+      selector:
+        time: {}
+    actions:
+      name: What to do
+      default:
+        - action: persistent_notification.create
+          data:
+            title: Tank tasks are waiting
+            message: "{{ overdue }} overdue: {{ task_names }}."
+      selector:
+        action: {}
+mode: single
+trigger:
+  - platform: time
+    at: !input at
+variables:
+  sensor: !input overdue_sensor
+  overdue: "{{ states(sensor) | int(0) }}"
+  task_names: "{{ (state_attr(sensor, 'tasks') or []) | map(attribute='name') | join(', ') }}"
+condition:
+  - condition: template
+    value_template: "{{ overdue > 0 }}"
+action: !input actions

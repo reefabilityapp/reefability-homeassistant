@@ -87,6 +87,28 @@ class ReefabilityClient:
             [t for t in tanks if isinstance(t, dict)] if isinstance(tanks, list) else []
         )
 
+    async def async_get_state(self) -> list[dict[str, Any]]:
+        """The per-tank summaries plus equipment, dosing, tasks and the brief.
+
+        Falls back to the plain GET when the server does not know the call.
+        """
+        try:
+            data = await self.async_action("ha_state")
+        except ReefabilityResponseError as err:
+            if err.error == "unknown action":
+                return await self.async_get_tanks()
+            raise
+        tanks = data.get("tanks")
+        return (
+            [t for t in tanks if isinstance(t, dict)] if isinstance(tanks, list) else []
+        )
+
+    async def async_get_alerts(self) -> dict[str, Any]:
+        """Leak and device-offline alerts per tank id: {"1": {"leak": [], "offline": []}}."""
+        data = await self.async_action("ha_alerts")
+        alerts = data.get("alerts")
+        return alerts if isinstance(alerts, dict) else {}
+
     async def async_action(
         self, action: str, *, timeout: float = DEFAULT_TIMEOUT, **fields: Any
     ) -> dict[str, Any]:

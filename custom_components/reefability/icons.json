@@ -1,32 +1,105 @@
 {
   "entity": {
     "sensor": {
-      "alkalinity": { "default": "mdi:test-tube" },
-      "calcium": { "default": "mdi:test-tube" },
-      "magnesium": { "default": "mdi:test-tube" },
-      "nitrate": { "default": "mdi:test-tube" },
-      "phosphate": { "default": "mdi:test-tube" },
-      "salinity": { "default": "mdi:shaker-outline" },
-      "orp": { "default": "mdi:flash-triangle-outline" },
-      "potassium": { "default": "mdi:test-tube" },
-      "ammonia": { "default": "mdi:test-tube" },
-      "nitrite": { "default": "mdi:test-tube" },
-      "tasks_today": { "default": "mdi:calendar-check" },
-      "tasks_overdue": { "default": "mdi:calendar-alert" },
-      "out_of_range_count": { "default": "mdi:chart-bell-curve" }
+      "alkalinity": {
+        "default": "mdi:test-tube"
+      },
+      "calcium": {
+        "default": "mdi:test-tube"
+      },
+      "magnesium": {
+        "default": "mdi:test-tube"
+      },
+      "nitrate": {
+        "default": "mdi:test-tube"
+      },
+      "phosphate": {
+        "default": "mdi:test-tube"
+      },
+      "salinity": {
+        "default": "mdi:shaker-outline"
+      },
+      "orp": {
+        "default": "mdi:flash-triangle-outline"
+      },
+      "potassium": {
+        "default": "mdi:test-tube"
+      },
+      "ammonia": {
+        "default": "mdi:test-tube"
+      },
+      "nitrite": {
+        "default": "mdi:test-tube"
+      },
+      "tasks_today": {
+        "default": "mdi:calendar-check"
+      },
+      "tasks_overdue": {
+        "default": "mdi:calendar-alert"
+      },
+      "out_of_range_count": {
+        "default": "mdi:chart-bell-curve"
+      },
+      "power": {
+        "default": "mdi:flash"
+      },
+      "equipment_power": {
+        "default": "mdi:power-plug"
+      },
+      "dosing_left": {
+        "default": "mdi:bottle-tonic-outline"
+      },
+      "dosing_days_left": {
+        "default": "mdi:calendar-clock"
+      },
+      "dosing_given_today": {
+        "default": "mdi:eyedropper"
+      },
+      "brief": {
+        "default": "mdi:text-box-outline"
+      }
     },
     "binary_sensor": {
-      "out_of_range": { "default": "mdi:chart-bell-curve" },
-      "device_offline": { "default": "mdi:lan-disconnect" }
+      "out_of_range": {
+        "default": "mdi:chart-bell-curve"
+      },
+      "device_offline": {
+        "default": "mdi:lan-disconnect"
+      }
     },
     "button": {
-      "feed_start": { "default": "mdi:fish" },
-      "feed_stop": { "default": "mdi:fish-off" }
+      "feed_start": {
+        "default": "mdi:fish"
+      },
+      "feed_stop": {
+        "default": "mdi:fish-off"
+      }
+    },
+    "todo": {
+      "tasks": {
+        "default": "mdi:clipboard-check-outline"
+      }
+    },
+    "calendar": {
+      "tasks": {
+        "default": "mdi:calendar-check"
+      }
+    },
+    "event": {
+      "alert": {
+        "default": "mdi:alert-circle-outline"
+      }
     }
   },
   "services": {
-    "log_reading": { "service": "mdi:test-tube" },
-    "complete_task": { "service": "mdi:check-circle-outline" },
-    "ask": { "service": "mdi:chat-question-outline" }
+    "log_reading": {
+      "service": "mdi:test-tube"
+    },
+    "complete_task": {
+      "service": "mdi:check-circle-outline"
+    },
+    "ask": {
+      "service": "mdi:chat-question-outline"
+    }
   }
 }

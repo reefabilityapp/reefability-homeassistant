@@ -1,0 +1,39 @@
+blueprint:
+  name: "Reefability: act on a tank leak"
+  description: >-
+    Runs your actions the moment Reefability reports a leak on a tank (within about a
+    minute of the sensor turning wet). Use it to announce the leak on your speakers,
+    flash lights or switch off a pump. The variable `leak_sensor` holds the name of the
+    sensor that got wet.
+  domain: automation
+  source_url: https://github.com/reefabilityapp/reefability-homeassistant/blob/main/blueprints/automation/reefability/leak_alert.yaml
+  input:
+    alert:
+      name: Tank alert
+      description: The Alert entity of the tank (event.<tank>_alert).
+      selector:
+        entity:
+          filter:
+            - integration: reefability
+              domain: event
+    actions:
+      name: What to do
+      description: Runs when a leak is detected.
+      default:
+        - action: persistent_notification.create
+          data:
+            title: Leak detected
+            message: "Reefability reports a leak: {{ leak_sensor }}."
+      selector:
+        action: {}
+mode: single
+max_exceeded: silent
+trigger:
+  - platform: state
+    entity_id: !input alert
+variables:
+  leak_sensor: "{{ trigger.to_state.attributes.name | default('a leak sensor') }}"
+condition:
+  - condition: template
+    value_template: "{{ trigger.to_state is not none and trigger.to_state.attributes.event_type == 'leak_detected' }}"
+action: !input actions

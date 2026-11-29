@@ -162,11 +162,21 @@ async def test_feed_buttons(
 async def test_service_descriptions_load(
     hass: HomeAssistant, api: FakeApi, config_entry: MockConfigEntry
 ) -> None:
-    """services.yaml parses and lists the three services."""
-    from homeassistant.helpers.service import async_get_all_descriptions  # noqa: PLC0415
+    """services.yaml parses and lists the three services, and they are registered.
+
+    The file is read on its own: asking Home Assistant for every description also loads
+    the to-do and calendar integrations' optional parts, which a test environment lacks.
+    """
+    from pathlib import Path  # noqa: PLC0415
+
+    from homeassistant.core import SupportsResponse  # noqa: PLC0415
+    from homeassistant.util.yaml import load_yaml_dict  # noqa: PLC0415
 
     await setup_entry(hass, config_entry)
-    descriptions = (await async_get_all_descriptions(hass))[DOMAIN]
+    path = Path(__file__).parents[1] / "custom_components" / DOMAIN / "services.yaml"
+    descriptions = await hass.async_add_executor_job(load_yaml_dict, str(path))
     assert set(descriptions) == {"log_reading", "complete_task", "ask"}
     assert "parameter" in descriptions["log_reading"]["fields"]
-    assert descriptions["ask"]["response"] == {"optional": False}
+    for name in descriptions:
+        assert hass.services.has_service(DOMAIN, name)
+    assert hass.services.supports_response(DOMAIN, "ask") == SupportsResponse.ONLY

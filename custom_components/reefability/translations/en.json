@@ -135,6 +135,24 @@
       },
       "out_of_range_count": {
         "name": "Readings out of range"
+      },
+      "power": {
+        "name": "Power"
+      },
+      "equipment_power": {
+        "name": "{name} power"
+      },
+      "dosing_left": {
+        "name": "{name} left"
+      },
+      "dosing_days_left": {
+        "name": "{name} days left"
+      },
+      "dosing_given_today": {
+        "name": "{name} given today"
+      },
+      "brief": {
+        "name": "Daily brief"
       }
     },
     "binary_sensor": {
@@ -154,6 +172,31 @@
       },
       "feed_stop": {
         "name": "Stop feed mode"
+      }
+    },
+    "todo": {
+      "tasks": {
+        "name": "Tasks"
+      }
+    },
+    "calendar": {
+      "tasks": {
+        "name": "Tasks"
+      }
+    },
+    "event": {
+      "alert": {
+        "name": "Alert",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "leak_detected": "Leak detected",
+              "leak_cleared": "Leak cleared",
+              "device_offline": "Device offline",
+              "device_online": "Device back online"
+            }
+          }
+        }
       }
     }
   },
@@ -178,6 +221,9 @@
     },
     "not_loaded": {
       "message": "Reefability is not connected right now."
+    },
+    "task_edit_in_app": {
+      "message": "Tasks can be ticked off here. To rename a task or change its date, use the Reefability app."
     }
   },
   "selector": {

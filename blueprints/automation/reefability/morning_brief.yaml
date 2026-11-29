@@ -1,0 +1,62 @@
+blueprint:
+  name: "Reefability: read my tank's daily brief aloud"
+  description: >-
+    At the time you pick, a speaker reads the tank's daily brief from Reefability. It
+    stays quiet on a day with no brief.
+  domain: automation
+  source_url: https://github.com/reefabilityapp/reefability-homeassistant/blob/main/blueprints/automation/reefability/morning_brief.yaml
+  input:
+    brief:
+      name: Daily brief
+      description: The tank's "Daily brief" sensor.
+      selector:
+        entity:
+          filter:
+            - integration: reefability
+              domain: sensor
+    at:
+      name: Time of day
+      default: "08:00:00"
+      selector:
+        time: {}
+    tts:
+      name: Voice
+      description: The text-to-speech entity that speaks.
+      selector:
+        entity:
+          filter:
+            - domain: tts
+    speaker:
+      name: Speaker
+      selector:
+        entity:
+          filter:
+            - domain: media_player
+    length:
+      name: How much to read
+      default: summary
+      selector:
+        select:
+          options:
+            - label: The short summary
+              value: summary
+            - label: The whole brief
+              value: text
+mode: single
+trigger:
+  - platform: time
+    at: !input at
+variables:
+  sensor: !input brief
+  part: !input length
+  words: "{{ state_attr(sensor, part) or state_attr(sensor, 'summary') or '' }}"
+condition:
+  - condition: template
+    value_template: "{{ words | length > 0 and state_attr(sensor, 'date') == now().date().isoformat() }}"
+action:
+  - action: tts.speak
+    target:
+      entity_id: !input tts
+    data:
+      media_player_entity_id: !input speaker
+      message: "{{ words }}"

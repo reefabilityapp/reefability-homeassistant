@@ -1,0 +1,44 @@
+blueprint:
+  name: "Reefability: tell me when a dosing container runs low"
+  description: >-
+    Runs your actions when a dosing product has fewer days left than you choose. The
+    variables `product` and `days_left` are there for your message.
+  domain: automation
+  source_url: https://github.com/reefabilityapp/reefability-homeassistant/blob/main/blueprints/automation/reefability/dosing_refill.yaml
+  input:
+    days_sensor:
+      name: Days left
+      description: The product's "days left" sensor.
+      selector:
+        entity:
+          filter:
+            - integration: reefability
+              domain: sensor
+              device_class: duration
+    below:
+      name: Fewer days than
+      default: 5
+      selector:
+        number:
+          min: 1
+          max: 60
+          unit_of_measurement: days
+    actions:
+      name: What to do
+      default:
+        - action: persistent_notification.create
+          data:
+            title: Dosing container is running low
+            message: "{{ product }}: about {{ days_left }} days left."
+      selector:
+        action: {}
+mode: single
+trigger:
+  - platform: numeric_state
+    entity_id: !input days_sensor
+    below: !input below
+variables:
+  sensor: !input days_sensor
+  days_left: "{{ states(sensor) | int(0) }}"
+  product: "{{ state_attr(sensor, 'friendly_name') | replace(' days left', '') }}"
+action: !input actions

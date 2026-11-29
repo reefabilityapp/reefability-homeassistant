@@ -1,0 +1,150 @@
+{
+  "1": {
+    "timezone": "America/Los_Angeles",
+    "today": "2026-11-28",
+    "equipment": [
+      {
+        "id": 501,
+        "name": "Return pump",
+        "brand": "Example",
+        "category": "flow",
+        "kind": "return",
+        "controlled": true,
+        "controller": "apex",
+        "rated_watts": 45,
+        "watts": 41.5,
+        "measured_at": "2026-11-28T18:00:00+00:00",
+        "peak_watts": 47
+      },
+      {
+        "id": 502,
+        "name": "Heater",
+        "brand": null,
+        "category": "heat",
+        "kind": "heater",
+        "controlled": true,
+        "controller": "apex",
+        "rated_watts": 300,
+        "watts": null,
+        "measured_at": "2026-11-20T10:00:00+00:00",
+        "peak_watts": 298
+      },
+      {
+        "id": 503,
+        "name": "Skimmer",
+        "brand": "Example",
+        "category": "skimmer",
+        "kind": null,
+        "controlled": false,
+        "controller": null,
+        "rated_watts": 22,
+        "watts": null,
+        "measured_at": null,
+        "peak_watts": null
+      },
+      {
+        "id": 504,
+        "name": "Refugium light",
+        "brand": null,
+        "category": "lights",
+        "kind": null,
+        "controlled": false,
+        "controller": null,
+        "rated_watts": null,
+        "watts": null,
+        "measured_at": null,
+        "peak_watts": null
+      }
+    ],
+    "power": {
+      "watts": 164,
+      "measured_watts": 42,
+      "devices": 3,
+      "measured_devices": 1,
+      "estimated": true
+    },
+    "dosing": [
+      {
+        "id": 701,
+        "name": "Calcium part",
+        "brand": "Example",
+        "form": "liquid",
+        "parameter": "Ca",
+        "ml_per_dose": 4.2,
+        "doses_per_day": 5,
+        "planned_ml_per_day": 21.0,
+        "given_today_ml": 8.4,
+        "done_today": true,
+        "left_ml": 480.5,
+        "container_ml": 1000,
+        "days_left": 22,
+        "by_pump": true
+      },
+      {
+        "id": 702,
+        "name": "Trace mix",
+        "brand": null,
+        "form": "liquid",
+        "parameter": "Trace",
+        "ml_per_dose": 3.0,
+        "doses_per_day": 1,
+        "planned_ml_per_day": 3.0,
+        "given_today_ml": 0,
+        "done_today": false,
+        "left_ml": null,
+        "container_ml": null,
+        "days_left": null,
+        "by_pump": false
+      }
+    ],
+    "tasks": [
+      {
+        "id": 1001,
+        "name": "Quarantine check",
+        "category": "livestock",
+        "due": "2026-09-20",
+        "overdue": true,
+        "frequency": "as_needed",
+        "minutes": 5,
+        "description": "Look the new fish over."
+      },
+      {
+        "id": 1002,
+        "name": "Clean the skimmer cup",
+        "category": "clean",
+        "due": "2026-11-28",
+        "overdue": false,
+        "frequency": "weekly",
+        "minutes": 10,
+        "description": null
+      },
+      {
+        "id": 1006,
+        "name": "Water change",
+        "category": null,
+        "due": "2026-12-05",
+        "overdue": false,
+        "frequency": "weekly",
+        "minutes": 30,
+        "description": null
+      },
+      {
+        "id": 1007,
+        "name": "ICP test",
+        "category": null,
+        "due": "2026-12-20",
+        "overdue": false,
+        "frequency": "monthly",
+        "minutes": 15,
+        "description": null
+      }
+    ],
+    "brief": {
+      "date": "2026-11-28",
+      "lang": "en-US",
+      "title": "Alkalinity is drifting down",
+      "summary": "Alkalinity dipped to 7.4 dKH and one task is due today.",
+      "text": "Good morning. Alkalinity dipped to 7.4 dKH. One task is due today: clean the skimmer cup."
+    }
+  }
+}

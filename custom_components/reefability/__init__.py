@@ -16,7 +16,14 @@ from .const import CONF_MAPPINGS, CONF_TOKEN, DOMAIN
 from .coordinator import ReefabilityCoordinator
 from .push import HaPushManager, mapping_targets
 
-PLATFORMS: list[Platform] = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.SENSOR]
+PLATFORMS: list[Platform] = [
+    Platform.BINARY_SENSOR,
+    Platform.BUTTON,
+    Platform.CALENDAR,
+    Platform.EVENT,
+    Platform.SENSOR,
+    Platform.TODO,
+]
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
@@ -58,6 +65,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ReefabilityConfigEntry) 
 
     push.async_start()
     entry.async_on_unload(push.async_stop)
+    # leak and device-offline alerts are checked every minute, between the 5-minute refreshes
+    entry.async_on_unload(coordinator.async_start_alert_check())
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     return True
 
